@@ -235,6 +235,29 @@ remove_old_backups() {
 		find "${files[@]}" -type f -mtime "+${delete_after}" -exec rm -v "{}" \; > /dev/null
 }
 
+save_session_snapshots() {
+	local state_file="$1"
+	[ -f "$state_file" ] || return 0
+	local sessions_dir="$(sessions_resurrect_dir)"
+	mkdir -p "$sessions_dir"
+
+	local sessions
+	sessions="$(awk -F '\t' '$1 == "pane" && $2 != "" { print $2 }' "$state_file" | sort -u)"
+	[ -n "$sessions" ] || return 0
+
+	local session target tmp
+	while IFS= read -r session; do
+		[ -n "$session" ] || continue
+		case "$session" in
+			*/*) continue ;;
+		esac
+		target="$(session_resurrect_file "$session")"
+		tmp="$(mktemp "${target}.XXXXXX")"
+		awk -F '\t' -v s="$session" '($1 == "pane" || $1 == "window") && $2 == s' "$state_file" > "$tmp"
+		mv "$tmp" "$target"
+	done <<< "$sessions"
+}
+
 save_all() {
 	local resurrect_file_path="$(resurrect_file_path)"
 	local last_resurrect_file="$(last_resurrect_file)"
@@ -249,6 +272,7 @@ save_all() {
 	else
 		rm "$resurrect_file_path"
 	fi
+	save_session_snapshots "$last_resurrect_file"
 	if capture_pane_contents_option_on; then
 		mkdir -p "$(pane_contents_dir "save")"
 		dump_pane_contents

@@ -121,6 +121,15 @@ last_resurrect_file() {
 	echo "$(resurrect_dir)/last"
 }
 
+sessions_resurrect_dir() {
+	echo "$(resurrect_dir)/sessions"
+}
+
+session_resurrect_file() {
+	local session_name="$1"
+	echo "$(sessions_resurrect_dir)/${session_name}.txt"
+}
+
 pane_contents_dir() {
 	echo "$(resurrect_dir)/$1/pane_contents/"
 }
