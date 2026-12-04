@@ -31,6 +31,7 @@ set-hook -g session-created 'run-shell -b "~/.config/tmux/plugins/tmux-resurrect
 - `@resurrect-auto-save-debounce`: Quiet period in seconds before running `scripts/save.sh` after an event (default: `3`).
 - `@resurrect-auto-save-restore-cooldown`: Cooldown in seconds after a restore finishes before event-driven saves are allowed (default: `5`).
 - `@resurrect-auto-save-hooks`: Space-separated list of tmux hooks that trigger `scripts/auto_save.sh`.
+- `@resurrect-max-backups`: Maximum number of timestamped `tmux_resurrect_*.txt` backups to keep (default: `20`, set to `0` to disable).
 
 When `scripts/save.sh` is invoked by `scripts/auto_save.sh`, it sets `RESURRECT_SAVE_TRIGGER=auto` (otherwise `manual`) so post-save hooks can distinguish event-driven saves from manual or continuum saves.
 

@@ -257,10 +257,17 @@ dump_pane_contents() {
 }
 
 remove_old_backups() {
+	local max_backups="$(get_tmux_option "$max_backups_option" "$default_max_backups")"
+	if [[ "$max_backups" =~ ^[0-9]+$ ]] && [ "$max_backups" -gt 0 ]; then
+		local -a excess
+		mapfile -t excess < <(ls -t "$(resurrect_dir)/${RESURRECT_FILE_PREFIX}_"*."${RESURRECT_FILE_EXTENSION}" 2>/dev/null | tail -n +"$((max_backups + 1))")
+		[[ ${#excess[@]} -eq 0 ]] || rm -f "${excess[@]}"
+	fi
+
 	# remove resurrect files older than 30 days (default), but keep at least 5 copies of backup.
 	local delete_after="$(get_tmux_option "$delete_backup_after_option" "$default_delete_backup_after")"
 	local -a files
-	files=($(ls -t $(resurrect_dir)/${RESURRECT_FILE_PREFIX}_*.${RESURRECT_FILE_EXTENSION} | tail -n +6))
+	files=($(ls -t $(resurrect_dir)/${RESURRECT_FILE_PREFIX}_*.${RESURRECT_FILE_EXTENSION} 2>/dev/null | tail -n +6))
 	[[ ${#files[@]} -eq 0 ]] ||
 		find "${files[@]}" -type f -mtime "+${delete_after}" -exec rm -v "{}" \; > /dev/null
 }

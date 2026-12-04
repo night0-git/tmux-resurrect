@@ -46,6 +46,8 @@ hook_prefix="@resurrect-hook-"
 
 delete_backup_after_option="@resurrect-delete-backup-after"
 default_delete_backup_after="30" # days
+max_backups_option="@resurrect-max-backups"
+default_max_backups="20" # 0 disables the count cap
 
 # Event-driven auto-save options.
 auto_save_option="@resurrect-auto-save"
