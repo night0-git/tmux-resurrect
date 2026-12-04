@@ -513,10 +513,28 @@ cleanup_restored_pane_contents() {
 	fi
 }
 
+_RESTORE_MARKER=""
+
+mark_restore_started() {
+	local runtime_dir="$(resurrect_runtime_dir)"
+	mkdir -p "${runtime_dir}/restoring"
+	_RESTORE_MARKER="${runtime_dir}/restoring/$$"
+	: > "$_RESTORE_MARKER"
+	trap 'mark_restore_finished' EXIT
+}
+
+mark_restore_finished() {
+	local runtime_dir="$(resurrect_runtime_dir)"
+	[ -n "$_RESTORE_MARKER" ] && rm -f "$_RESTORE_MARKER"
+	mkdir -p "$runtime_dir"
+	date +%s > "${runtime_dir}/last_restore"
+}
+
 main() {
 	if is_single_session_restore; then
 		full_restore_running && exit 0
 		if supported_tmux_version_ok && prepare_single_session_restore; then
+			mark_restore_started
 			if ! is_quiet_mode; then
 				start_spinner "Restoring..." "Tmux restore complete!"
 			fi
@@ -533,6 +551,7 @@ main() {
 			fi
 		fi
 	elif supported_tmux_version_ok && check_saved_session_exists; then
+		mark_restore_started
 		if ! is_quiet_mode; then
 			start_spinner "Restoring..." "Tmux restore complete!"
 		fi

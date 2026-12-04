@@ -2,6 +2,39 @@
 
 CURRENT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
+SCRIPT_OUTPUT=""
+TMUX_SOCKET=""
+SAVE_TRIGGER="manual"
+
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		quiet|--quiet)
+			SCRIPT_OUTPUT="quiet"
+			shift
+			;;
+		--socket)
+			TMUX_SOCKET="${2:-}"
+			shift 2
+			;;
+		--auto)
+			SAVE_TRIGGER="auto"
+			shift
+			;;
+		*)
+			shift
+			;;
+	esac
+done
+
+if [ -n "$TMUX_SOCKET" ]; then
+	export TMUX_RESURRECT_SOCKET="$TMUX_SOCKET"
+	tmux() {
+		command tmux -S "$TMUX_SOCKET" "$@"
+	}
+fi
+
+export RESURRECT_SAVE_TRIGGER="$SAVE_TRIGGER"
+
 source "$CURRENT_DIR/variables.sh"
 source "$CURRENT_DIR/helpers.sh"
 source "$CURRENT_DIR/spinner_helpers.sh"
@@ -9,9 +42,6 @@ source "$CURRENT_DIR/spinner_helpers.sh"
 # delimiters
 d=$'\t'
 delimiter=$'\t'
-
-# if "quiet" script produces no output
-SCRIPT_OUTPUT="$1"
 
 grouped_sessions_format() {
 	local format
@@ -287,8 +317,34 @@ show_output() {
 	[ "$SCRIPT_OUTPUT" != "quiet" ]
 }
 
+acquire_save_lock() {
+	command -v flock >/dev/null 2>&1 || return 0
+	local runtime_dir="$(resurrect_runtime_dir)"
+	mkdir -p "$runtime_dir"
+	exec 8>"${runtime_dir}/save.lock"
+	if [ "$SAVE_TRIGGER" = "auto" ]; then
+		flock -n 8
+	else
+		flock -w 10 8
+	fi
+}
+
+skip_if_restoring() {
+	show_output && return 1
+	local runtime_dir="$(resurrect_runtime_dir)"
+	restore_is_active "$runtime_dir" && return 0
+	local cooldown="$(get_tmux_option "$auto_save_restore_cooldown_option" "$default_auto_save_restore_cooldown")"
+	[[ "$cooldown" =~ ^[0-9]+$ ]] || cooldown="$default_auto_save_restore_cooldown"
+	local last_restore="$(last_restore_timestamp "$runtime_dir")"
+	[[ "$last_restore" =~ ^[0-9]+$ ]] || last_restore=0
+	local now="${EPOCHSECONDS:-$(date +%s)}"
+	[ $(( now - last_restore )) -lt "$cooldown" ]
+}
+
 main() {
 	if supported_tmux_version_ok; then
+		acquire_save_lock || exit 0
+		skip_if_restoring && exit 0
 		if show_output; then
 			start_spinner "Saving..." "Tmux environment saved!"
 		fi

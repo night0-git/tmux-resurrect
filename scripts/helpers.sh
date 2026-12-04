@@ -130,6 +130,46 @@ session_resurrect_file() {
 	echo "$(sessions_resurrect_dir)/${session_name}.txt"
 }
 
+resurrect_runtime_dir() {
+	local sock="${1:-${TMUX_SOCKET:-}}"
+	if [ -z "$sock" ]; then
+		sock="$(tmux display-message -p '#{socket_path}' 2>/dev/null || true)"
+	fi
+	if [ -z "$sock" ]; then
+		sock="default"
+	fi
+	local key
+	key="$(printf '%s' "$sock" | tr -cs '[:alnum:]_.-' '_')"
+	echo "${XDG_RUNTIME_DIR:-/tmp}/tmux-resurrect-${key}"
+}
+
+restore_is_active() {
+	local runtime_dir="$1"
+	local restoring_dir="${runtime_dir}/restoring"
+	[ -d "$restoring_dir" ] || return 1
+
+	local marker pid
+	for marker in "$restoring_dir"/*; do
+		[ -e "$marker" ] || continue
+		pid="$(basename "$marker")"
+		if kill -0 "$pid" 2>/dev/null; then
+			return 0
+		fi
+		rm -f "$marker"
+	done
+	return 1
+}
+
+last_restore_timestamp() {
+	local runtime_dir="$1"
+	local ts_file="${runtime_dir}/last_restore"
+	if [ -f "$ts_file" ]; then
+		cat "$ts_file" 2>/dev/null || echo "0"
+	else
+		echo "0"
+	fi
+}
+
 pane_contents_dir() {
 	echo "$(resurrect_dir)/$1/pane_contents/"
 }

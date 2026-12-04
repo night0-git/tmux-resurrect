@@ -31,10 +31,27 @@ set_script_path_options() {
 	tmux set-option -gq "$restore_path_option" "$CURRENT_DIR/scripts/restore.sh"
 }
 
+set_auto_save_hooks() {
+	local enabled="$(get_tmux_option "$auto_save_option" "$default_auto_save")"
+	local hooks="$(get_tmux_option "$auto_save_hooks_option" "$default_auto_save_hooks")"
+	local hook
+	if [ "$enabled" = "on" ]; then
+		local cmd="run-shell -b \"'${CURRENT_DIR}/scripts/auto_save.sh' --socket '#{socket_path}'\""
+		for hook in $hooks; do
+			tmux set-hook -g "${hook}[resurrect]" "$cmd"
+		done
+	else
+		for hook in $hooks; do
+			tmux set-hook -gu "${hook}[resurrect]" 2>/dev/null || true
+		done
+	fi
+}
+
 main() {
 	set_save_bindings
 	set_restore_bindings
 	set_default_strategies
 	set_script_path_options
+	set_auto_save_hooks
 }
 main

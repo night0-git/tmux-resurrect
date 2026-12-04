@@ -46,3 +46,13 @@ hook_prefix="@resurrect-hook-"
 
 delete_backup_after_option="@resurrect-delete-backup-after"
 default_delete_backup_after="30" # days
+
+# Event-driven auto-save options.
+auto_save_option="@resurrect-auto-save"
+default_auto_save="off"
+auto_save_debounce_option="@resurrect-auto-save-debounce"
+default_auto_save_debounce="3" # seconds
+auto_save_restore_cooldown_option="@resurrect-auto-save-restore-cooldown"
+default_auto_save_restore_cooldown="5" # seconds
+auto_save_hooks_option="@resurrect-auto-save-hooks"
+default_auto_save_hooks="window-linked window-unlinked window-layout-changed window-renamed window-zoomed window-unzoomed pane-exited session-renamed session-closed session-window-changed window-pane-changed client-session-changed client-detached"
